@@ -52,7 +52,7 @@ Os dados são lidos do `localStorage` e processados dinamicamente em JavaScript,
 ## Print 2
 
 
-![Print 2](Captura de tela_5-6-2026_175929_.jpeg)
+![Print 2](print2.png)
 
 ---
 
