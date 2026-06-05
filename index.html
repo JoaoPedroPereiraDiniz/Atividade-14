@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Filmes — CRUD</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:     #0c0c10;
+      --surface:#13131a;
+      --card:   #1a1a23;
+      --border: #28283a;
+      --accent: #e63946;
+      --gold:   #f4a261;
+      --teal:   #2ec4b6;
+      --text:   #ececf4;
+      --muted:  #7070a0;
+    }
+    body { background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; min-height:100vh; padding-bottom:60px; }
+
+    .hero { background:linear-gradient(135deg,#1a0a0e,#0c0c10); border-bottom:1px solid var(--border); padding:32px; }
+    .hero-inner { max-width:960px; margin:0 auto; display:flex; align-items:flex-end; justify-content:space-between; }
+    .hero h1 { font-family:'Bebas Neue',sans-serif; font-size:clamp(2.4rem,6vw,4rem); letter-spacing:3px; line-height:1; }
+    .hero h1 em { color:var(--accent); font-style:normal; }
+    .hero p { color:var(--muted); font-size:.82rem; margin-top:4px; }
+    .btn-dash { background:var(--accent); color:#fff; border:none; border-radius:99px; padding:10px 22px; font-family:'DM Sans',sans-serif; font-size:.85rem; font-weight:600; cursor:pointer; text-decoration:none; display:inline-block; transition:opacity .2s; }
+    .btn-dash:hover { opacity:.85; }
+
+  
+    .wrap { max-width:960px; margin:36px auto; padding:0 24px; display:grid; grid-template-columns:1fr 1.6fr; gap:22px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:18px; padding:28px; }
+    .card-title { font-size:.7rem; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-bottom:20px; display:flex; align-items:center; gap:8px; }
+    .card-title::before { content:''; width:8px; height:8px; background:var(--accent); border-radius:50%; }
+
+    label { display:block; font-size:.78rem; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:6px; }
+    .field { margin-bottom:16px; }
+    input[type=text], input[type=number], select {
+      width:100%; background:var(--surface); border:1px solid var(--border); border-radius:10px;
+      color:var(--text); font-family:'DM Sans',sans-serif; font-size:.95rem; padding:11px 14px;
+      outline:none; transition:border-color .2s;
+    }
+    input[type=text]:focus, input[type=number]:focus, select:focus { border-color:var(--accent); }
+    select option { background:var(--surface); }
+
+    .stars { display:flex; gap:6px; }
+    .stars input { display:none; }
+    .stars label {
+      font-size:1.6rem; cursor:pointer; color:var(--border);
+      transition:color .15s; margin:0; padding:0; letter-spacing:0; text-transform:none;
+    }
+    .stars input:checked ~ label,
+    .stars label:hover,
+    .stars label:hover ~ label { color: var(--gold) !important; }
+   
+    .stars { flex-direction:row-reverse; justify-content:flex-end; }
+    .stars label:hover,
+    .stars label:hover ~ label,
+    .stars input:checked ~ label { color: var(--gold); }
+
+    .btn-save {
+      width:100%; background:var(--accent); color:#fff; border:none; border-radius:12px;
+      padding:13px; font-family:'DM Sans',sans-serif; font-size:1rem; font-weight:600;
+      cursor:pointer; transition:opacity .2s; margin-top:4px;
+    }
+    .btn-save:hover { opacity:.85; }
+    #editMsg { display:none; font-size:.8rem; color:var(--gold); text-align:center; margin-top:10px; }
+
+    .tbl-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:.9rem; }
+    th { text-align:left; font-size:.68rem; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); padding:10px 14px; border-bottom:1px solid var(--border); }
+    td { padding:12px 14px; border-bottom:1px solid var(--border); vertical-align:middle; }
+    tr:last-child td { border-bottom:none; }
+    tr:hover td { background:rgba(255,255,255,.02); }
+    .badge { display:inline-block; padding:3px 10px; border-radius:99px; font-size:.72rem; font-weight:600; }
+    .badge-acao    { background:rgba(230,57,70,.18);  color:#e63946; }
+    .badge-comedia { background:rgba(244,162,97,.18); color:#f4a261; }
+    .badge-drama   { background:rgba(46,196,182,.18); color:#2ec4b6; }
+    .badge-terror  { background:rgba(199,125,255,.18);color:#c77dff; }
+    .badge-scifi   { background:rgba(168,218,220,.18);color:#a8dadc; }
+    .badge-anim    { background:rgba(82,183,136,.18); color:#52b788; }
+    .badge-doc     { background:rgba(233,196,106,.18);color:#e9c46a; }
+    .badge-outro   { background:rgba(112,112,160,.18);color:#9090c0; }
+    .star-row { color:var(--gold); font-size:.95rem; letter-spacing:-1px; }
+    .btn-ed, .btn-del {
+      border:none; border-radius:8px; padding:5px 12px; font-size:.8rem; cursor:pointer; font-family:'DM Sans',sans-serif; font-weight:600;
+    }
+    .btn-ed  { background:rgba(244,162,97,.15); color:var(--gold); margin-right:4px; }
+    .btn-del { background:rgba(230,57,70,.15);  color:var(--accent); }
+    .btn-ed:hover  { background:rgba(244,162,97,.3); }
+    .btn-del:hover { background:rgba(230,57,70,.3); }
+
+    #vazio { text-align:center; padding:40px; color:var(--muted); font-size:.9rem; }
+
+    @media(max-width:640px){ .wrap{grid-template-columns:1fr;} }
+  </style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div>
+      <p>Gerenciamento de</p>
+      <h1>FIL<em>MES</em></h1>
+    </div>
+    <a href="grafico.html" class="btn-dash">📊 Ver Dashboard</a>
+  </div>
+</div>
+
+<div class="wrap">
+
+  
+  <div class="card">
+    <div class="card-title" id="formTitle">Cadastrar Filme</div>
+
+    <div class="field">
+      <label>Título</label>
+      <input type="text" id="titulo" placeholder="Ex: Interestelar">
+    </div>
+
+    <div class="field">
+      <label>Gênero</label>
+      <select id="genero">
+        <option value="">Selecione...</option>
+        <option>Ação</option>
+        <option>Comédia</option>
+        <option>Drama</option>
+        <option>Terror</option>
+        <option>Sci-Fi</option>
+        <option>Animação</option>
+        <option>Documentário</option>
+        <option>Outro</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Ano</label>
+      <input type="number" id="ano" placeholder="Ex: 2014" min="1900" max="2099">
+    </div>
+
+    <div class="field">
+      <label>Avaliação</label>
+      <div class="stars">
+        <input type="radio" name="nota" id="s5" value="5"><label for="s5">★</label>
+        <input type="radio" name="nota" id="s4" value="4"><label for="s4">★</label>
+        <input type="radio" name="nota" id="s3" value="3"><label for="s3">★</label>
+        <input type="radio" name="nota" id="s2" value="2"><label for="s2">★</label>
+        <input type="radio" name="nota" id="s1" value="1"><label for="s1">★</label>
+      </div>
+    </div>
+
+    <button class="btn-save" onclick="salvar()">Salvar Filme</button>
+    <div id="editMsg">✏️ Editando filme — preencha e salve</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Lista de Filmes (<span id="total">0</span>)</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Título</th><th>Gênero</th><th>Ano</th><th>Nota</th><th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div id="vazio">Nenhum filme cadastrado ainda.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const BADGE = {
+    "Ação":"badge-acao","Comédia":"badge-comedia","Drama":"badge-drama",
+    "Terror":"badge-terror","Sci-Fi":"badge-scifi","Animação":"badge-anim",
+    "Documentário":"badge-doc","Outro":"badge-outro"
+  };
+
+  let filmes = JSON.parse(localStorage.getItem("filmes")) || [];
+  let editId = null;
+
+  function save(){ localStorage.setItem("filmes", JSON.stringify(filmes)); }
+
+  function stars(n){ return "★".repeat(n) + "☆".repeat(5-n); }
+
+  function render(){
+    const tb = document.getElementById("tbody");
+    document.getElementById("total").textContent = filmes.length;
+    document.getElementById("vazio").style.display = filmes.length ? "none" : "block";
+    tb.innerHTML = filmes.map((f,i) => `
+      <tr>
+        <td><strong>${f.titulo}</strong></td>
+        <td><span class="badge ${BADGE[f.genero]||'badge-outro'}">${f.genero}</span></td>
+        <td>${f.ano || "—"}</td>
+        <td><span class="star-row" title="${f.nota} estrelas">${stars(f.nota||0)}</span></td>
+        <td>
+          <button class="btn-ed"  onclick="editar(${i})">✏️</button>
+          <button class="btn-del" onclick="excluir(${i})">🗑️</button>
+        </td>
+      </tr>`).join("");
+  }
+
+  function salvar(){
+    const titulo = document.getElementById("titulo").value.trim();
+    const genero = document.getElementById("genero").value;
+    const ano    = document.getElementById("ano").value;
+    const nota   = +([...document.querySelectorAll('input[name=nota]')].find(r=>r.checked)?.value||0);
+    if(!titulo || !genero){ alert("Preencha título e gênero!"); return; }
+    const obj = { titulo, genero, ano, nota };
+    if(editId !== null){ filmes[editId] = obj; editId = null; }
+    else { filmes.push(obj); }
+    save(); render(); limpar();
+  }
+
+  function editar(i){
+    const f = filmes[i];
+    document.getElementById("titulo").value  = f.titulo;
+    document.getElementById("genero").value  = f.genero;
+    document.getElementById("ano").value     = f.ano || "";
+    const radio = document.querySelector(`input[name=nota][value="${f.nota}"]`);
+    if(radio) radio.checked = true;
+    editId = i;
+    document.getElementById("formTitle").textContent = "Editar Filme";
+    document.getElementById("editMsg").style.display = "block";
+    window.scrollTo({top:0, behavior:"smooth"});
+  }
+
+  function excluir(i){
+    if(!confirm("Excluir este filme?")) return;
+    filmes.splice(i,1); save(); render();
+  }
+
+  function limpar(){
+    document.getElementById("titulo").value = "";
+    document.getElementById("genero").value = "";
+    document.getElementById("ano").value    = "";
+    document.querySelectorAll('input[name=nota]').forEach(r=>r.checked=false);
+    document.getElementById("formTitle").textContent = "Cadastrar Filme";
+    document.getElementById("editMsg").style.display = "none";
+    editId = null;
+  }
+
+
+  if(filmes.length === 0){
+    filmes = [
+      {titulo:"Interestelar",    genero:"Sci-Fi",   ano:"2014", nota:5},
+      {titulo:"O Poderoso Chefão",genero:"Drama",   ano:"1972", nota:5},
+      {titulo:"Tropa de Elite",  genero:"Ação",     ano:"2007", nota:4},
+      {titulo:"De Volta para o Futuro",genero:"Sci-Fi",ano:"1985",nota:5},
+      {titulo:"Se Beber Não Case",genero:"Comédia", ano:"2009", nota:3},
+      {titulo:"Coringa",         genero:"Drama",    ano:"2019", nota:4},
+      {titulo:"Hereditário",     genero:"Terror",   ano:"2018", nota:4},
+      {titulo:"Toy Story",       genero:"Animação", ano:"1995", nota:5},
+    ];
+    save();
+  }
+
+  render();
+</script>
+</body>
+</html>
